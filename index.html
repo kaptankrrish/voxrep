@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>VOXREP — Auto Count Workout</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2309090B'/%3E%3Cpath d='M16 6a4 4 0 0 0-4 4v6a4 4 0 0 0 8 0v-6a4 4 0 0 0-4-4Z' fill='%23CCFF00'/%3E%3Cpath d='M23 14v2a7 7 0 0 1-14 0v-2' stroke='%23CCFF00' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Ambient Background Glow -->
+    <div class="ambient-glow" id="ambientGlow"></div>
+
+    <!-- Top Header -->
+    <header class="top-bar glass-card">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="12" y1="19" x2="12" y2="22" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">VOXREP</h1>
+          <span class="brand-sub">AUTO COUNT WORKOUT</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Mic Status Pill -->
+        <button class="status-pill" id="micStatusPill" type="button" title="Microphone status">
+          <span class="status-dot" id="micStatusDot"></span>
+          <span id="micStatusText">Mic Standby</span>
+        </button>
+
+        <!-- Audio Feedback Mode -->
+        <button class="icon-btn" id="audioModeBtn" type="button" title="Toggle Audio Feedback Mode">
+          <span class="audio-icon" id="audioModeIcon">🔊</span>
+          <span class="btn-label" id="audioModeLabel">Voice + Beep</span>
+        </button>
+
+        <!-- Voice Cheat-Sheet -->
+        <button class="icon-btn" id="cheatSheetBtn" type="button" title="Voice Command Cheat-Sheet">
+          <span>🎙️</span>
+          <span class="btn-label">Commands</span>
+        </button>
+
+        <!-- History Drawer Trigger -->
+        <button class="icon-btn primary-outline" id="historyBtn" type="button" title="Workout History & Analytics">
+          <span>📊</span>
+          <span class="btn-label">History</span>
+          <span class="badge-count" id="historyCountBadge">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Permission / Browser Warning Banner (hidden by default) -->
+    <div class="alert-banner hidden" id="micAlertBanner" role="alert">
+      <div class="alert-content">
+        <span class="alert-icon">⚠️</span>
+        <div>
+          <strong id="micAlertTitle">Microphone Access Needed</strong>
+          <p id="micAlertMessage">Allow microphone access in your browser bar to use hands-free voice counting. You can still use the large tap controls below.</p>
+        </div>
+      </div>
+      <div class="alert-actions">
+        <button class="btn-sm" id="retryMicBtn" type="button">Retry Mic</button>
+        <button class="btn-sm ghost" id="dismissAlertBtn" type="button">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Top KPI Cards -->
+    <section class="kpi-grid" aria-label="Workout Statistics">
+      <article class="kpi-card glass-card">
+        <div class="kpi-label">CURRENT STREAK</div>
+        <div class="kpi-value" id="kpiStreak">0 <span class="kpi-unit">days</span></div>
+      </article>
+      <article class="kpi-card glass-card">
+        <div class="kpi-label">LIFETIME REPS</div>
+        <div class="kpi-value volt-text" id="kpiLifetimeReps">0</div>
+      </article>
+      <article class="kpi-card glass-card">
+        <div class="kpi-label">THIS WEEK</div>
+        <div class="kpi-value cyan-text" id="kpiWeekWorkouts">0 <span class="kpi-unit">sessions</span></div>
+      </article>
+      <article class="kpi-card glass-card">
+        <div class="kpi-label">PERSONAL RECORD</div>
+        <div class="kpi-value" id="kpiPR">0 <span class="kpi-unit" id="kpiPRLabel">reps</span></div>
+      </article>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-stage">
+      <!-- VIEW 1: Preset & Custom Workout Launcher -->
+      <section id="launcherView" class="launcher-view">
+        <div class="section-header">
+          <div>
+            <h2>Choose Your Workout</h2>
+            <p class="section-sub">Select a preset or build a custom exercise. Say <strong>"Start"</strong> anytime once loaded.</p>
+          </div>
+          <button class="btn-volt" id="openCustomModalBtn" type="button">
+            <span>+ Custom Exercise</span>
+          </button>
+        </div>
+
+        <div class="preset-grid" id="presetGrid">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- VIEW 2: Active Distance-Readable Workout Stage -->
+      <section id="workoutStageView" class="workout-stage hidden" aria-live="polite">
+        <!-- Stage Top Meta -->
+        <div class="stage-meta">
+          <button class="btn-back" id="backToPresetsBtn" type="button" title="Back to Presets">
+            ← Exercises
+          </button>
+          <div class="stage-exercise-info">
+            <span class="mode-badge" id="stageModeBadge">VOICE REP COUNTER</span>
+            <h2 id="stageExerciseName">Push-Ups</h2>
+          </div>
+          <div class="stage-timers">
+            <div class="meta-pill">
+              <span class="meta-label">SET</span>
+              <span class="meta-val tabular-nums" id="stageSetDisplay">1 / 3</span>
+            </div>
+            <div class="meta-pill">
+              <span class="meta-label">ELAPSED</span>
+              <span class="meta-val tabular-nums" id="stageElapsedDisplay">00:00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Centerpiece Radial Ring + Audio Waveform -->
+        <div class="center-stage">
+          <div class="ring-container" id="ringContainer">
+            <!-- Mic Pulse Ring (audio-reactive) -->
+            <div class="mic-pulse-ring" id="micPulseRing"></div>
+
+            <!-- SVG Progress Ring -->
+            <svg class="progress-ring" viewBox="0 0 320 320">
+              <circle class="ring-track" cx="160" cy="160" r="140" />
+              <circle class="ring-progress" id="ringProgress" cx="160" cy="160" r="140" />
+            </svg>
+
+            <!-- Massive Distance-Readable Counter -->
+            <div class="counter-core">
+              <span class="phase-label" id="phaseLabel">READY — SAY "START"</span>
+              <div class="massive-number tabular-nums" id="mainCounterDisplay">0</div>
+              <div class="counter-target tabular-nums" id="counterTargetDisplay">OF 15 REPS</div>
+            </div>
+          </div>
+
+          <!-- Real-Time Audio Waveform Bars -->
+          <div class="waveform-strip" id="waveformStrip" aria-hidden="true">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+
+          <!-- Completed Sets Summary Chips -->
+          <div class="sets-progress-row" id="setsProgressRow"></div>
+        </div>
+
+        <!-- Noise-Proof Glove/Elbow-Friendly Fallback Controls -->
+        <div class="fallback-controls">
+          <button class="tap-btn tap-primary" id="tapPrimaryBtn" type="button">
+            <span class="tap-main" id="tapPrimaryLabel">+1 REP</span>
+            <span class="tap-sub">Or say "Count" / "One"</span>
+          </button>
+
+          <div class="tap-secondary-group">
+            <button class="tap-btn tap-neutral" id="tapStartPauseBtn" type="button">
+              <span id="tapStartPauseLabel">START</span>
+            </button>
+            <button class="tap-btn tap-cyan" id="tapRestBtn" type="button">
+              <span>REST / NEXT SET</span>
+            </button>
+            <button class="tap-btn tap-ghost" id="tapResetBtn" type="button">
+              <span>RESET</span>
+            </button>
+            <button class="tap-btn tap-crimson" id="tapFinishBtn" type="button">
+              <span>FINISH &amp; SAVE</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Voice Transcript Pill -->
+        <div class="transcript-bar">
+          <div class="transcript-pill glass-card" id="transcriptPill">
+            <span class="mic-live-dot" id="transcriptDot"></span>
+            <span class="transcript-text" id="transcriptText">Waiting for voice... Say "Start" or "Count"</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Custom Exercise Builder -->
+  <div class="modal-backdrop hidden" id="customModal" role="dialog" aria-modal="true" aria-labelledby="customModalTitle">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3 id="customModalTitle">Create Custom Exercise</h3>
+        <button class="close-btn" id="closeCustomModalBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="customExerciseForm" class="modal-form">
+        <div class="form-group">
+          <label for="customName">Exercise Name</label>
+          <input type="text" id="customName" placeholder="e.g., Kettlebell Swings" required maxlength="36" />
+        </div>
+
+        <div class="form-group">
+          <label>Workout Mode</label>
+          <div class="mode-toggle-group">
+            <label class="mode-option">
+              <input type="radio" name="customMode" value="reps" checked />
+              <span>Voice Rep Counter</span>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="customMode" value="timer" />
+              <span>Countdown Timer</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="customTarget" id="customTargetLabel">Target Reps / Set</label>
+            <input type="number" id="customTarget" min="1" max="500" value="15" required />
+          </div>
+          <div class="form-group">
+            <label for="customSets">Total Sets</label>
+            <input type="number" id="customSets" min="1" max="30" value="3" required />
+          </div>
+          <div class="form-group">
+            <label for="customRest">Auto-Rest (sec)</label>
+            <input type="number" id="customRest" min="5" max="300" value="45" required />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="cancelCustomBtn">Cancel</button>
+          <button type="submit" class="btn-volt">Save &amp; Load Exercise</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Voice Command Cheat-Sheet -->
+  <div class="modal-backdrop hidden" id="cheatSheetModal" role="dialog" aria-modal="true" aria-labelledby="cheatSheetTitle">
+    <div class="modal-card glass-card modal-wide">
+      <div class="modal-header">
+        <h3 id="cheatSheetTitle">🎙️ Hands-Free Voice Commands</h3>
+        <button class="close-btn" id="closeCheatSheetBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="cheat-grid">
+        <div class="cheat-section">
+          <h4 class="volt-text">Rep Counting Triggers (+1 Rep)</h4>
+          <p class="cheat-note">800ms smart debounce prevents double-counting multi-word phrases.</p>
+          <ul class="cheat-list">
+            <li><code>"Count"</code> / <code>"One"</code> / <code>"Plus one"</code></li>
+            <li><code>"Rep"</code> / <code>"Up"</code> / <code>"Next"</code> / <code>"Done"</code></li>
+            <li>Any spoken number: <code>"1"</code>, <code>"2"</code>, <code>"15"</code>, <code>"twenty"</code></li>
+          </ul>
+        </div>
+        <div class="cheat-section">
+          <h4 class="cyan-text">Workout &amp; Timer Control</h4>
+          <ul class="cheat-list">
+            <li><code>"Start"</code> / <code>"Go"</code> / <code>"Resume"</code> → Start or resume</li>
+            <li><code>"Pause"</code> / <code>"Hold"</code> / <code>"Wait"</code> → Pause timer</li>
+            <li><code>"Rest"</code> / <code>"Next set"</code> → Log set &amp; start rest</li>
+            <li><code>"Add time"</code> / <code>"Plus ten"</code> → Add +10s to timer</li>
+            <li><code>"Reset"</code> → Reset current set to 0</li>
+            <li><code>"Stop"</code> / <code>"Finish"</code> / <code>"Save"</code> → End &amp; save session</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Workout Complete Summary -->
+  <div class="modal-backdrop hidden" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="modal-card glass-card summary-card">
+      <div class="summary-badge" id="summaryBadge">WORKOUT SAVED</div>
+      <h3 id="summaryTitle">Session Complete!</h3>
+      <p class="summary-exercise" id="summaryExercise">Push-Ups</p>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="stat-label">TOTAL REPS</span>
+          <span class="stat-val volt-text tabular-nums" id="summaryReps">45</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">SETS</span>
+          <span class="stat-val tabular-nums" id="summarySets">3 / 3</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">DURATION</span>
+          <span class="stat-val cyan-text tabular-nums" id="summaryDuration">03:12</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">EST. CALORIES</span>
+          <span class="stat-val tabular-nums" id="summaryCalories">24 kcal</span>
+        </div>
+      </div>
+      <div class="modal-footer center">
+        <button class="btn-volt" id="closeSummaryBtn" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER: Workout History & Analytics -->
+  <div class="drawer-backdrop hidden" id="historyDrawer" role="dialog" aria-modal="true" aria-labelledby="historyDrawerTitle">
+    <div class="drawer-panel glass-card">
+      <div class="modal-header">
+        <h3 id="historyDrawerTitle">Workout History &amp; Analytics</h3>
+        <button class="close-btn" id="closeHistoryBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <!-- Weekly Activity Bar Chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <span>Last 7 Days Activity</span>
+          <span class="chart-sub" id="weeklyTotalLabel">0 reps</span>
+        </div>
+        <div class="bar-chart" id="weeklyBarChart">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Export / Clear Actions -->
+      <div class="history-actions">
+        <button class="btn-sm" id="exportJsonBtn" type="button">Export JSON</button>
+        <button class="btn-sm" id="exportCsvBtn" type="button">Export CSV</button>
+        <button class="btn-sm crimson" id="clearHistoryBtn" type="button">Clear History</button>
+      </div>
+
+      <!-- Session Logs -->
+      <div class="history-list" id="historyList">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
